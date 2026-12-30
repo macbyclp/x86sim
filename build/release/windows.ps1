@@ -143,6 +143,24 @@ ln -sfn ../share/x86sim/x86sim.AppImage ~/.local/bin/x86sim
         $s.Save()
     }
 
+    # Brings the app window a browser was started for with `$Argument` to the front; false when there is none
+    function Show-Window([string]$Argument) {
+        $window = Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" |
+            Where-Object { $_.CommandLine -and $_.CommandLine.Contains($Argument) -and -not $_.CommandLine.Contains('--type=') } |
+            ForEach-Object { (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowHandle } |
+            Where-Object { $_ -and $_ -ne [IntPtr]::Zero } | Select-Object -First 1
+        if (-not $window) { return $false }
+        $user32 = Add-Type -Namespace X86Sim -Name User32 -PassThru -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
+'@
+        # 9: SW_RESTORE
+        if ($user32::IsIconic($window)) { [void]$user32::ShowWindow($window, 9) }
+        [void]$user32::SetForegroundWindow($window)
+        return $true
+    }
+
     function Open-Hub {
         if (-not (Test-Distro)) { throw 'x86Sim is not installed; run windows.ps1 install' }
         $out = & wsl.exe @(Get-LinuxCommand '~/.local/bin/x86sim serve --bg' $User)
@@ -166,6 +184,7 @@ while systemctl --user --quiet is-active 'x86sim-*'; do sleep 10 9>&-; done
         } | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
         # as core share/app.rs: an app window with a profile of its own, so the keys reach the device
         if ($browser) {
+            if (Show-Window "--app=$url") { return }
             Start-Process $browser "--app=$url", "`"--user-data-dir=$(Join-Path $Dir 'app-window')`"", '--no-first-run', '--no-default-browser-check', '--window-size=1360,880'
         } else { Start-Process $url }
         Say 'the hub is open'
