@@ -87,11 +87,18 @@ The guides write `x86sim` for this command.
 
 ## Windows
 
-x86Sim runs in WSL 2. Start the hub there and open it in your Windows browser:
+x86Sim runs in WSL 2, and one command sets all of it up. In PowerShell:
 
-```sh
-x86sim serve --bg        # then open http://127.0.0.1:7380 in Windows
+```powershell
+irm https://raw.githubusercontent.com/x86sim/x86sim/main/build/release/windows.ps1 | iex
 ```
+
+It installs WSL when it is missing (Windows asks for an administrator, then wants a restart: run the command again after
+it), puts x86Sim into a WSL distribution of its own, and opens the hub in a window. After that, start **x86Sim** from the
+Start menu. The first start continues with Setup, as on Linux.
+
+If you already use WSL 2, the AppImage works in your own distribution too: run `x86sim serve --bg` and open the `local`
+link it prints in your Windows browser. The link carries a token, which the hub needs there.
 
 Devices draw on the CPU. Drawing on the GPU needs x86Sim's own build of a graphics driver; see
 [Windows (WSL 2)](reference/USAGE.md#windows-wsl-2).

@@ -624,10 +624,25 @@ AI agents on other machines get the MCP tools at `/mcp` of the same addresses, w
 
 ## Windows (WSL 2)
 
-x86Sim runs on Windows inside WSL 2, as on any other Linux. Two things differ:
+x86Sim runs on Windows inside WSL 2, as on any other Linux. `build/release/windows.ps1` sets it up and opens it
+([Getting started](../GETTING-STARTED.md#windows) has the command):
 
-- **Open the hub in a Windows browser.** The hub is a web page: start its server with `x86sim serve --bg` and open
-  `http://127.0.0.1:7380` in Windows (WSL 2 passes localhost through).
+- **What it makes:** the WSL distribution `x86Sim` (Ubuntu 24.04, user `x86sim`), the latest AppImage in it (checked
+  against the release's `SHA256SUMS`), the host programs Setup's check lists, and a Start menu entry. Your other
+  distributions and `.wslconfig` stay as they are.
+- **Its commands:** the script is kept as `%LOCALAPPDATA%\x86Sim\windows.ps1`. `open` is what the Start menu entry runs,
+  `stop` ends the hub and every device, `uninstall` deletes the distribution with its devices, after asking. `install`
+  again repairs what is missing.
+- **Terminal:** `wsl -d x86Sim` opens a shell with `x86sim` on its PATH. The user has no sudo there: `wsl -d x86Sim -u
+  root` is root.
+- **Memory:** WSL 2 gives Linux half of the PC's memory by default. For a retail device on a 32 GB PC, raise `memory`
+  under `[wsl2]` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`.
+
+Two things differ from Linux:
+
+- **Open the hub in a Windows browser, with its token.** The hub is a web page: `x86sim serve --bg` starts its server and
+  prints the `local` link to open in Windows (WSL 2 passes localhost through). The bare `http://127.0.0.1:7380` asks
+  for the token there: through WSL's relay the hub cannot tell whose connection it is.
 - **The GPU needs x86Sim's build of Mesa's Dozen.** WSL 2's only GPU Vulkan driver is Dozen (Vulkan on Windows'
   Direct3D 12). Distributions' Mesa leaves it out, and upstream Dozen lacks features x86Sim's GPU helper needs, so
   out of the box devices render on the CPU with the vrooom that comes with x86Sim (`auto` picks it by itself).
